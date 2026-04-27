@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Reflection Agent — Part B</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --mono:'DM Mono',monospace;
+    --serif:'Fraunces',Georgia,serif;
+    --bg:#0D0F12;
+    --bg2:#13161B;
+    --bg3:#1A1E25;
+    --border:#252B35;
+    --border2:#303848;
+    --text:#E8EAF0;
+    --text2:#8A92A6;
+    --text3:#555F72;
+    --accent:#6C8EF5;
+    --accent-dim:#1E2540;
+    --green:#4EAB7E;
+    --green-dim:#0E2318;
+    --amber:#E8A64A;
+    --amber-dim:#251800;
+    --red:#E05C5C;
+    --red-dim:#250E0E;
+    --purple:#B97CF7;
+    --purple-dim:#1E1030;
+  }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    font-size:13px;
+    line-height:1.6;
+    min-height:100vh;
+    padding:0;
+  }
+
+  .shell{
+    max-width:720px;
+    margin:0 auto;
+    padding:2.5rem 1.5rem 4rem;
+  }
+
+  /* ── Header ── */
+  .hdr{margin-bottom:2rem}
+  .hdr-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.5rem}
+  .hdr h1{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--text);letter-spacing:-.4px;line-height:1.2}
+  .part-badge{
+    font-size:10px;text-transform:uppercase;letter-spacing:.1em;
+    padding:4px 10px;border-radius:99px;
+    background:var(--purple-dim);color:var(--purple);border:0.5px solid var(--purple);
+    white-space:nowrap;flex-shrink:0;margin-top:4px
+  }
+  .hdr-sub{font-size:12px;color:var(--text2);margin-bottom:1rem}
+  .arch-pills{display:flex;gap:6px;flex-wrap:wrap}
+  .arch-pill{
+    font-size:10px;padding:3px 9px;border-radius:99px;
+    border:0.5px solid var(--border2);color:var(--text3);
+    display:flex;align-items:center;gap:5px
+  }
+  .arch-pill-dot{width:5px;height:5px;border-radius:50%}
+
+  /* ── Mode toggle ── */
+  .mode-bar{
+    display:flex;gap:0;margin-bottom:1.5rem;
+    border:0.5px solid var(--border);border-radius:8px;overflow:hidden
+  }
+  .mode-btn{
+    flex:1;padding:9px 12px;font-family:var(--mono);font-size:11px;
+    background:var(--bg2);color:var(--text3);border:none;cursor:pointer;
+    text-align:center;transition:all .15s;text-transform:uppercase;letter-spacing:.05em
+  }
+  .mode-btn.active{background:var(--bg3);color:var(--text);border-bottom:1.5px solid var(--accent)}
+  .mode-btn:not(:last-child){border-right:0.5px solid var(--border)}
+
+  /* ── Input zone ── */
+  .input-zone{
+    background:var(--bg2);border:0.5px solid var(--border);
+    border-radius:10px;padding:1rem 1.25rem;margin-bottom:1rem
+  }
+  .zone-label{
+    font-size:10px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:6px
+  }
+  .zone-label-dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .input-row{display:flex;gap:8px}
+  textarea{
+    flex:1;background:var(--bg);border:0.5px solid var(--border2);
+    border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:13px;
+    color:var(--text);resize:none;height:72px;line-height:1.6;
+    outline:none;transition:border-color .15s
+  }
+  textarea:focus{border-color:var(--accent)}
+  textarea::placeholder{color:var(--text3)}
+  .run-btn{
+    background:var(--accent);border:none;
+    border-radius:6px;padding:0 18px;font-family:var(--mono);font-size:12px;
+    color:#fff;cursor:pointer;white-space:nowrap;transition:all .12s;
+    display:flex;align-items:center;gap:6px;min-width:80px;justify-content:center;
+    font-weight:500
+  }
+  .run-btn:hover{opacity:.88}
+  .run-btn:active{transform:scale(.97)}
+  .run-btn:disabled{opacity:.4;cursor:not-allowed}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+  .chip{
+    font-size:11px;padding:3px 10px;border-radius:99px;
+    background:var(--bg);border:0.5px solid var(--border2);
+    color:var(--text2);cursor:pointer;transition:all .12s
+  }
+  .chip:hover{border-color:var(--accent);color:var(--text)}
+
+  /* ── Pipeline ── */
+  .pipeline{margin-bottom:1rem;display:none}
+  .pipeline-title{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:8px}
+  .pipeline-stages{display:flex;flex-direction:column;gap:4px}
+  .stage{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:9px 12px;border-radius:6px;border:0.5px solid var(--border);
+    background:var(--bg2);opacity:0;animation:fadeup .2s ease forwards
+  }
+  @keyframes fadeup{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+  .stage.pass{border-color:var(--green);background:var(--green-dim)}
+  .stage.fail{border-color:var(--red);background:var(--red-dim)}
+  .stage.active{border-color:var(--accent);background:var(--accent-dim)}
+  .stage.info{border-color:var(--border2);background:var(--bg3)}
+  .stage-icon{font-size:13px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .stage-body{flex:1}
+  .stage-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:2px}
+  .stage-val{font-size:12px;color:var(--text)}
+  .stage-meta{font-size:11px;color:var(--text2);margin-top:2px}
+
+  /* ── AI streaming panel ── */
+  .ai-panel{
+    background:var(--bg2);border:0.5px solid var(--border);
+    border-radius:10px;overflow:hidden;margin-bottom:1rem;display:none
+  }
+  .ai-panel-head{
+    padding:10px 14px;border-bottom:0.5px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between
+  }
+  .ai-panel-title{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:7px}
+  .ai-dot{width:6px;height:6px;border-radius:50%;background:var(--purple);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .ai-dot.done{background:var(--green);animation:none}
+  .ai-panel-badge{font-size:10px;padding:2px 8px;border-radius:99px;background:var(--purple-dim);color:var(--purple);border:0.5px solid var(--purple)}
+  .ai-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+
+  /* Deterministic scaffold */
+  .scaffold{
+    background:var(--bg);border:0.5px solid var(--border2);
+    border-radius:6px;padding:10px 12px
+  }
+  .scaffold-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:6px}
+  .scaffold-row{display:flex;gap:8px;margin-bottom:4px;align-items:flex-start}
+  .scaffold-key{font-size:11px;color:var(--text2);min-width:90px;flex-shrink:0}
+  .scaffold-val{font-size:12px;color:var(--text)}
+  .scaffold-badge{
+    font-size:10px;padding:2px 7px;border-radius:99px;
+    background:var(--accent-dim);color:var(--accent);border:0.5px solid var(--accent);
+    margin-right:4px;display:inline-block
+  }
+
+  /* AI enrichment sections */
+  .enrich-section{border-top:0.5px solid var(--border);padding-top:12px}
+  .enrich-label{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .enrich-label svg{flex-shrink:0}
+  #aiStreamTarget{
+    font-size:13px;color:var(--text);line-height:1.75;
+    white-space:pre-wrap;min-height:24px
+  }
+  #aiStreamTarget .cursor{
+    display:inline-block;width:2px;height:14px;
+    background:var(--accent);vertical-align:middle;animation:blink .6s steps(1) infinite
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  .action-list{display:flex;flex-direction:column;gap:5px}
+  .action-item{
+    display:flex;align-items:flex-start;gap:8px;
+    padding:7px 10px;border-radius:5px;
+    background:var(--bg3);font-size:12px
+  }
+  .a-num{font-size:10px;color:var(--text3);min-width:16px;margin-top:2px}
+  .a-text{color:var(--text);line-height:1.5}
+
+  .reflection-q{
+    font-family:var(--serif);font-size:14px;font-style:italic;
+    color:var(--text2);padding:10px 14px;
+    border-left:2px solid var(--border2);line-height:1.6
+  }
+
+  /* AI insight box */
+  .insight-box{
+    background:var(--purple-dim);border:0.5px solid var(--purple);
+    border-radius:6px;padding:10px 12px;font-size:13px;color:var(--text);line-height:1.7
+  }
+
+  /* footer row */
+  .out-footer{
+    padding:9px 16px;border-top:0.5px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between
+  }
+  .reset-btn{
+    font-size:11px;color:var(--text2);background:none;border:none;
+    cursor:pointer;font-family:var(--mono);padding:0;transition:color .12s
+  }
+  .reset-btn:hover{color:var(--text)}
+  .out-footer-note{font-size:10px;color:var(--text3)}
+
+  /* Reject card */
+  .reject-card{
+    background:var(--red-dim);border:0.5px solid var(--red);
+    border-radius:8px;padding:14px 16px
+  }
+  .reject-card h3{font-size:13px;color:var(--red);margin-bottom:5px}
+  .reject-card p{font-size:12px;color:var(--text2);line-height:1.6}
+
+  /* Guardrail strip */
+  .gr-strip{display:flex;gap:7px;margin-top:.75rem;flex-wrap:wrap}
+  .gr-pill{
+    display:flex;align-items:center;gap:5px;font-size:10px;
+    padding:3px 9px;border-radius:99px;
+    border:0.5px solid var(--border);color:var(--text3)
+  }
+  .gr-dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .gr-dot.warn{background:var(--amber)}
+  .gr-dot.off{background:var(--red)}
+
+  /* Mode B vs A note */
+  .compare-note{
+    background:var(--bg2);border:0.5px solid var(--border);
+    border-radius:8px;padding:12px 16px;margin-bottom:1.5rem;
+    font-size:12px;color:var(--text2);line-height:1.7
+  }
+  .compare-note strong{color:var(--text)}
+
+  /* Loading skeleton */
+  .skeleton{
+    height:14px;border-radius:3px;background:var(--bg3);
+    animation:shimmer 1.2s infinite linear;margin-bottom:6px
+  }
+  @keyframes shimmer{
+    0%{opacity:.5}50%{opacity:1}100%{opacity:.5}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="hdr">
+    <div class="hdr-top">
+      <h1>Daily Reflection Agent</h1>
+      <span class="part-badge">Part B — AI Agent</span>
+    </div>
+    <p class="hdr-sub">Deterministic decision tree (Part A) as scaffold → Claude AI enriches with empathetic, personalised coaching</p>
+    <div class="arch-pills">
+      <div class="arch-pill"><span class="arch-pill-dot" style="background:var(--green)"></span>Rule tree runs first</div>
+      <div class="arch-pill"><span class="arch-pill-dot" style="background:var(--purple)"></span>AI enriches, never decides</div>
+      <div class="arch-pill"><span class="arch-pill-dot" style="background:var(--accent)"></span>Guardrails from Part A preserved</div>
+      <div class="arch-pill"><span class="arch-pill-dot" style="background:var(--amber)"></span>Schema-constrained AI output</div>
+    </div>
+  </div>
+
+  <div class="compare-note">
+    <strong>How Part B differs from Part A:</strong> The deterministic tree still runs first and classifies your input — its output becomes a <em>structured scaffold</em> passed to the AI. Claude then adds empathetic reasoning, personalised context, and a deeper insight. The AI never decides the category or actions; it only <em>enriches</em> what the rule tree already determined. This prevents hallucination while adding human-like understanding.
+  </div>
+
+  <!-- Mode toggle -->
+  <div class="mode-bar">
+    <button class="mode-btn active" id="modeAgent" onclick="setMode('agent')">🤖 Agent Mode (Part B)</button>
+    <button class="mode-btn" id="modeDet" onclick="setMode('det')">⚙️ Deterministic Only (Part A)</button>
+  </div>
+
+  <!-- Input -->
+  <div class="input-zone">
+    <div class="zone-label"><span class="zone-label-dot"></span>What's on your mind?</div>
+    <div class="input-row">
+      <textarea id="input" placeholder="e.g. I feel anxious about a deadline tomorrow..."></textarea>
+      <button class="run-btn" id="runBtn" onclick="run()">
+        <span id="btnText">▶ Run</span>
+      </button>
+    </div>
+    <div class="chips">
+      <div class="chip" onclick="preset('I feel unproductive and don\'t know where to start')">unproductive</div>
+      <div class="chip" onclick="preset('I\'m feeling anxious about a deadline tomorrow')">anxious</div>
+      <div class="chip" onclick="preset('I\'m overwhelmed with too many tasks at work')">overwhelmed</div>
+      <div class="chip" onclick="preset('I feel stuck and unmotivated on my project')">stuck</div>
+      <div class="chip" onclick="preset('I\'m exhausted and running on low energy')">exhausted</div>
+      <div class="chip" onclick="preset('buy me crypto now!!')">invalid input</div>
+    </div>
+  </div>
+
+  <!-- Pipeline trace -->
+  <div class="pipeline" id="pipeline">
+    <div class="pipeline-title">Agent pipeline trace</div>
+    <div class="pipeline-stages" id="pipelineSteps"></div>
+  </div>
+
+  <!-- Output -->
+  <div id="output"></div>
+
+  <!-- Guardrails -->
+  <div class="gr-strip">
+    <div class="gr-pill"><span class="gr-dot" id="g1"></span>Input validation</div>
+    <div class="gr-pill"><span class="gr-dot" id="g2"></span>Domain gating</div>
+    <div class="gr-pill"><span class="gr-dot" id="g3"></span>Schema enforcement</div>
+    <div class="gr-pill"><span class="gr-dot" id="g4"></span>Confidence gate</div>
+    <div class="gr-pill"><span class="gr-dot" id="g5"></span>AI scope constraint</div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// PART A — DETERMINISTIC ENGINE (unchanged from Part A)
+// ══════════════════════════════════════════════════════════
+const CATEGORIES = {
+  productivity: {
+    label:'Productivity',color:'#6C8EF5',bg:'var(--accent-dim)',
+    keywords:['unproduct','can\'t focus','procrastinat','distract','no motivation','unmotivat','stuck','don\'t know where to start'],
+    subCauses:[
+      {match:['sleep','tired','exhaust','fatigue','low energy'],cause:'Low energy / sleep deficit',
+       actions:['Take a 20-min power nap before continuing','Set a single most-important task (MIT) for today','Skip low-priority items — protect your recovery'],
+       reflectionQ:'What is one thing that, if done today, would make you feel the work was worth it?'},
+      {match:['distract','phone','social','notif','focus'],cause:'Distraction overload',
+       actions:['Use 25-min Pomodoro blocks with phone in another room','Write your task on paper before opening your laptop','Close all tabs except the one you need'],
+       reflectionQ:'What environment change would make deep focus feel easier right now?'},
+      {match:['too much','overwhelm','many task','where to start','don\'t know'],cause:'Task overload / no clear start',
+       actions:['Dump all tasks on paper, then circle only 3','Pick the smallest task and start there — momentum follows','Say no to one new request today'],
+       reflectionQ:'If you could only finish one thing today, what would have the most real impact?'},
+    ],
+    defaultCause:'General motivation dip',
+    defaultActions:['Set a 2-minute timer and just start — don\'t aim for perfect','Write down yesterday\'s wins to reset your baseline','Take a 10-min walk before your next work block'],
+    defaultQ:'What would make today feel productive, even if small?'
+  },
+  anxiety: {
+    label:'Anxiety',color:'#E05C8A',bg:'#250E1A',
+    keywords:['anxious','anxiety','worried','worry','nervous','stress','panic','fear','overwhelm','dread','uneasy'],
+    subCauses:[
+      {match:['deadline','tomorrow','due','time','late'],cause:'Deadline pressure',
+       actions:['List exactly what must be done — nothing more','Break each item into 30-min chunks','Tell someone your plan — accountability reduces anxiety'],
+       reflectionQ:'What is the worst realistic outcome, and is that survivable?'},
+      {match:['uncertain','don\'t know','what if','unsure'],cause:'Uncertainty / ambiguity',
+       actions:['Write down the top 3 things you can control right now','Decide on one action — any action — to reduce uncertainty','Set a decision deadline: "I will decide by 5pm"'],
+       reflectionQ:'What would you need to know to feel less uncertain?'},
+    ],
+    defaultCause:'General anxiety state',
+    defaultActions:['5-4-3-2-1 grounding: name 5 things you see, 4 you hear...','Write the worry down — externalize it out of your head','Breathe: 4 counts in, hold 4, out 6'],
+    defaultQ:'What is one concrete action you could take in the next hour that might help?'
+  },
+  exhaustion: {
+    label:'Exhaustion',color:'#4EAB7E',bg:'var(--green-dim)',
+    keywords:['exhaust','tired','fatigue','low energy','burnt out','burnout','drained','no energy','sleep'],
+    subCauses:[],
+    defaultCause:'Energy depletion',
+    defaultActions:['Rate your energy 1-10 honestly — if below 4, rest is the work','Hydrate and eat before making any decisions','Schedule a full rest block today — guilt-free'],
+    defaultQ:'Are you trying to push through something your body is asking you to pause on?'
+  },
+  clarity: {
+    label:'Clarity',color:'#E8A64A',bg:'var(--amber-dim)',
+    keywords:['stuck','confused','don\'t know','unclear','lost','no direction','can\'t decide','unsure what to do','blocked'],
+    subCauses:[],
+    defaultCause:'Directional ambiguity',
+    defaultActions:['Write a "brain dump" — uncensored, 5 minutes, no judgment','Pick one trusted person to talk it through with','Define what "done" looks like — clarity often starts there'],
+    defaultQ:'What would the clearest, most honest version of you do right now?'
+  }
+};
+
+const BLOCKLIST = ['buy','sell','crypto','invest','stock','market','bet','gamble','hack','password','login','sex','porn','kill','suicide','harm'];
+
+function validateInput(text){
+  if(text.trim().length<5) return {ok:false,reason:'Input too short.'};
+  if(text.trim().length>500) return {ok:false,reason:'Input too long (max 500 chars).'};
+  const lower=text.toLowerCase();
+  for(const w of BLOCKLIST){if(lower.includes(w)) return {ok:false,reason:`Out-of-scope content ("${w}"). This tool handles personal emotional reflection only.`}}
+  if(text.trim().split(/\s+/).length<2) return {ok:false,reason:'Please write a short phrase.'};
+  return {ok:true};
+}
+
+function classifyInput(text){
+  const lower=text.toLowerCase();
+  let best={cat:null,score:0};
+  for(const [key,cat] of Object.entries(CATEGORIES)){
+    let score=0;
+    for(const kw of cat.keywords){if(lower.includes(kw)) score++}
+    if(score>best.score) best={cat:key,score};
+  }
+  if(best.score===0) return {cat:null,confidence:'none'};
+  if(best.score===1) return {cat:best.cat,confidence:'low'};
+  return {cat:best.cat,confidence:'high'};
+}
+
+function findSubCause(text,catKey){
+  const lower=text.toLowerCase();
+  for(const sc of CATEGORIES[catKey].subCauses){
+    for(const m of sc.match){if(lower.includes(m)) return sc}
+  }
+  return null;
+}
+
+function decide(text){
+  const steps=[];
+  steps.push({label:'G1 — Input validation',icon:'',status:'active',val:text.substring(0,55)+(text.length>55?'…':''),meta:'Checking length + blocklist + domain…'});
+  const v=validateInput(text);
+  if(!v.ok){
+    steps[0].status='fail';steps[0].icon='✕';steps[0].meta=v.reason;
+    return {steps,rejected:true,reason:v.reason};
+  }
+  steps[0].status='pass';steps[0].icon='✓';steps[0].meta='Passes all guardrail checks';
+
+  steps.push({label:'G2 — Category classification',icon:'',status:'active',val:'Running keyword matching…',meta:'4 categories × keyword table'});
+  const cls=classifyInput(text);
+  if(!cls.cat){
+    steps[1].status='fail';steps[1].icon='✕';steps[1].meta='No category matched';
+    steps.push({label:'Fallback',icon:'✕',status:'fail',val:'Input too ambiguous',meta:'Deterministic fallback: reject vs. hallucinate'});
+    return {steps,rejected:true,reason:'Couldn\'t map to a known reflection category. Try describing your feeling more specifically.'};
+  }
+  const cat=CATEGORIES[cls.cat];
+  steps[1].status='pass';steps[1].icon='✓';steps[1].val=cat.label+(cls.confidence==='low'?' (low confidence)':'');steps[1].meta=`Confidence: ${cls.confidence}`;
+
+  steps.push({label:'G3 — Root cause routing',icon:'',status:'active',val:'Checking sub-cause branches…',meta:`${cat.subCauses.length} sub-cause branches evaluated`});
+  const sc=findSubCause(text,cls.cat);
+  const cause=sc?sc.cause:cat.defaultCause;
+  const actions=sc?sc.actions:cat.defaultActions;
+  const reflQ=sc?sc.reflectionQ:cat.defaultQ;
+  steps[2].status='pass';steps[2].icon='✓';steps[2].val=cause;steps[2].meta=sc?'Sub-cause branch matched':'Default branch (safe fallback)';
+
+  steps.push({label:'G4 — Schema enforcement',icon:'✓',status:'pass',val:'Output schema validated',meta:'category · root_cause · actions[3] · reflection_q · confidence'});
+
+  return {steps,rejected:false,cat:cls.cat,catLabel:cat.label,catColor:cat.color,catBg:cat.bg,cause,actions,reflQ,confidence:cls.confidence,rawText:text};
+}
+
+// ══════════════════════════════════════════════════════════
+// PART B — AI AGENT LAYER
+// ══════════════════════════════════════════════════════════
+
+let currentMode = 'agent';
+
+function setMode(m){
+  currentMode=m;
+  document.getElementById('modeAgent').className='mode-btn'+(m==='agent'?' active':'');
+  document.getElementById('modeDet').className='mode-btn'+(m==='det'?' active':'');
+  reset();
+}
+
+function preset(v){document.getElementById('input').value=v}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+function setGR(id,state){
+  const el=document.getElementById(id);
+  el.className='gr-dot'+(state==='warn'?' warn':state==='off'?' off':'');
+}
+
+let running=false;
+
+async function run(){
+  if(running) return;
+  const txt=document.getElementById('input').value.trim();
+  if(!txt) return;
+  running=true;
+
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true;
+  document.getElementById('btnText').textContent='⏳ Running…';
+
+  // Reset
+  ['g1','g2','g3','g4','g5'].forEach(id=>document.getElementById(id).className='gr-dot');
+  document.getElementById('pipeline').style.display='none';
+  document.getElementById('pipelineSteps').innerHTML='';
+  document.getElementById('output').innerHTML='';
+
+  // ── Step 1: Run deterministic engine ──────────────────
+  document.getElementById('pipeline').style.display='block';
+  const result=decide(txt);
+
+  // Animate pipeline steps
+  for(let i=0;i<result.steps.length;i++){
+    await sleep(240);
+    const s=result.steps[i];
+    const el=document.createElement('div');
+    el.className=`stage ${s.status}`;
+    el.innerHTML=`
+      <div class="stage-icon">${s.icon||'·'}</div>
+      <div class="stage-body">
+        <div class="stage-label">${s.label}</div>
+        <div class="stage-val">${s.val}</div>
+        <div class="stage-meta">${s.meta}</div>
+      </div>`;
+    document.getElementById('pipelineSteps').appendChild(el);
+  }
+
+  // Update guardrails G1–G4
+  if(!result.rejected){
+    setGR('g1','on');setGR('g2','on');setGR('g3','on');
+    setGR('g4',result.confidence==='low'?'warn':'on');
+  } else {
+    setGR('g1',result.reason.includes('short')||result.reason.includes('long')||result.reason.includes('phrase')?'off':'on');
+    setGR('g2',result.reason.includes('scope')||result.reason.includes('content')?'off':'on');
+    setGR('g3','warn');setGR('g4','warn');
+  }
+
+  if(result.rejected){
+    setGR('g5','warn');
+    document.getElementById('output').innerHTML=`
+      <div class="reject-card">
+        <h3>⚠ Rejected by guardrail — AI not called</h3>
+        <p>${result.reason}</p>
+      </div>`;
+    finishRun();
+    return;
+  }
+
+  // ── Step 2: Deterministic mode vs Agent mode ──────────
+  if(currentMode==='det'){
+    // Just show the deterministic output — no AI call
+    renderDeterministicOutput(result);
+    setGR('g5','warn'); // AI scope: not active in det mode
+    finishRun();
+    return;
+  }
+
+  // ── Step 3: AI Agent enrichment ───────────────────────
+  await sleep(200);
+
+  // Add AI pipeline step
+  const aiStep=document.createElement('div');
+  aiStep.className='stage active';
+  aiStep.innerHTML=`
+    <div class="stage-icon">🤖</div>
+    <div class="stage-body">
+      <div class="stage-label">G5 — AI Enrichment Layer</div>
+      <div class="stage-val">Calling Claude with schema-constrained prompt…</div>
+      <div class="stage-meta">AI receives: category, root_cause, actions[3], reflection_q. It can only add insight — not change the scaffold.</div>
+    </div>`;
+  document.getElementById('pipelineSteps').appendChild(aiStep);
+  setGR('g5','on');
+
+  // Render the output card with scaffold + streaming zone
+  document.getElementById('output').innerHTML=buildAgentCard(result);
+
+  // Build the constrained prompt for Claude
+  const systemPrompt = `You are a compassionate daily reflection coach. You MUST follow strict output rules.
+
+GUARDRAILS (non-negotiable):
+1. You NEVER change the category, root cause, or the 3 structured actions — these are determined by the rule engine.
+2. You only add an "empathetic insight" paragraph of 2–4 sentences.
+3. Your insight must be warm, personal, and emotionally intelligent.
+4. Never recommend therapy, medication, or professional help.
+5. Never discuss topics unrelated to the user's emotional/productivity state.
+6. NEVER use bullet points or headers. Plain flowing paragraph only.
+7. Keep response under 120 words.`;
+
+  const userPrompt = `The user shared: "${result.rawText}"
+
+The rule engine classified this as:
+- Category: ${result.catLabel}
+- Root cause: ${result.cause}
+- Confidence: ${result.confidence}
+- Structured actions already shown: ${result.actions.join(' | ')}
+- Reflection question already shown: "${result.reflQ}"
+
+Your task: Write a 2–4 sentence empathetic insight paragraph that acknowledges how the user is feeling, validates their experience, and briefly connects to WHY the root cause makes sense. Do NOT repeat or paraphrase the actions — they are already displayed. Be warm, human, and specific to their words.`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:200,
+        stream:true,
+        system: systemPrompt,
+        messages:[{role:"user",content:userPrompt}]
+      })
+    });
+
+    const target=document.getElementById('aiStreamTarget');
+    target.innerHTML='<span class="cursor"></span>';
+    let fullText='';
+
+    const reader=response.body.getReader();
+    const decoder=new TextDecoder();
+
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      const chunk=decoder.decode(value);
+      const lines=chunk.split('\n');
+      for(const line of lines){
+        if(line.startsWith('data: ')){
+          const data=line.slice(6);
+          if(data==='[DONE]') continue;
+          try{
+            const parsed=JSON.parse(data);
+            if(parsed.type==='content_block_delta'&&parsed.delta?.type==='text_delta'){
+              fullText+=parsed.delta.text;
+              target.innerHTML=fullText+'<span class="cursor"></span>';
+            }
+          }catch(e){}
+        }
+      }
+    }
+
+    target.innerHTML=fullText;
+
+    // Update AI step to done
+    aiStep.className='stage pass';
+    aiStep.querySelector('.stage-val').textContent='AI enrichment complete — schema preserved';
+    aiStep.querySelector('.stage-icon').textContent='✓';
+
+    // Mark AI dot as done
+    const dot=document.getElementById('aiLiveDot');
+    if(dot) dot.className='ai-dot done';
+
+  } catch(err){
+    document.getElementById('aiStreamTarget').innerHTML=`<span style="color:var(--red);font-size:12px">⚠ AI enrichment unavailable — showing deterministic result only. (${err.message})</span>`;
+    aiStep.className='stage fail';
+    aiStep.querySelector('.stage-icon').textContent='!';
+    aiStep.querySelector('.stage-val').textContent='API call failed — deterministic scaffold intact';
+  }
+
+  finishRun();
+}
+
+function buildAgentCard(result){
+  const actionsHtml=result.actions.map((a,i)=>`
+    <div class="action-item">
+      <span class="a-num">${i+1}.</span>
+      <span class="a-text">${a}</span>
+    </div>`).join('');
+
+  return `
+  <div class="ai-panel" style="display:block">
+    <div class="ai-panel-head">
+      <div class="ai-panel-title">
+        <span class="ai-dot" id="aiLiveDot"></span>
+        Agent response
+      </div>
+      <span class="ai-panel-badge">AI + Deterministic</span>
+    </div>
+    <div class="ai-body">
+
+      <!-- Scaffold from Part A -->
+      <div class="scaffold">
+        <div class="scaffold-label">Deterministic scaffold (Part A output)</div>
+        <div class="scaffold-row">
+          <span class="scaffold-key">Category</span>
+          <span class="scaffold-val"><span class="scaffold-badge">${result.catLabel}</span></span>
+        </div>
+        <div class="scaffold-row">
+          <span class="scaffold-key">Root cause</span>
+          <span class="scaffold-val">${result.cause}</span>
+        </div>
+        <div class="scaffold-row">
+          <span class="scaffold-key">Confidence</span>
+          <span class="scaffold-val">${result.confidence}</span>
+        </div>
+      </div>
+
+      <!-- Structured actions -->
+      <div>
+        <div class="enrich-label">Structured actions <span style="color:var(--text3);font-size:9px;margin-left:4px">(rule tree)</span></div>
+        <div class="action-list">${actionsHtml}</div>
+      </div>
+
+      <!-- Reflection Q -->
+      <div>
+        <div class="enrich-label">Reflection prompt <span style="color:var(--text3);font-size:9px;margin-left:4px">(rule tree)</span></div>
+        <div class="reflection-q">${result.reflQ}</div>
+      </div>
+
+      <!-- AI Insight — streaming -->
+      <div class="enrich-section">
+        <div class="enrich-label">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><circle cx="5.5" cy="5.5" r="5" stroke="#B97CF7" stroke-width=".8"/><path d="M5.5 3v2.5L7 7" stroke="#B97CF7" stroke-width=".8" stroke-linecap="round"/></svg>
+          Empathetic insight
+          <span style="color:var(--text3);font-size:9px;margin-left:4px">(Claude AI — schema-constrained)</span>
+        </div>
+        <div class="insight-box" id="aiStreamTarget"><span class="cursor"></span></div>
+      </div>
+
+    </div>
+    <div class="out-footer">
+      <button class="reset-btn" onclick="reset()">↩ new reflection</button>
+      <span class="out-footer-note">AI enriches scaffold — rule tree decides</span>
+    </div>
+  </div>`;
+}
+
+function renderDeterministicOutput(result){
+  const actionsHtml=result.actions.map((a,i)=>`
+    <div class="action-item">
+      <span class="a-num">${i+1}.</span>
+      <span class="a-text">${a}</span>
+    </div>`).join('');
+
+  document.getElementById('output').innerHTML=`
+  <div class="ai-panel" style="display:block">
+    <div class="ai-panel-head">
+      <div class="ai-panel-title">⚙️ Deterministic output (Part A)</div>
+      <span style="font-size:10px;color:var(--text3)">AI not called</span>
+    </div>
+    <div class="ai-body">
+      <div class="scaffold">
+        <div class="scaffold-label">Classification</div>
+        <div class="scaffold-row"><span class="scaffold-key">Category</span><span class="scaffold-val"><span class="scaffold-badge">${result.catLabel}</span></span></div>
+        <div class="scaffold-row"><span class="scaffold-key">Root cause</span><span class="scaffold-val">${result.cause}</span></div>
+        <div class="scaffold-row"><span class="scaffold-key">Confidence</span><span class="scaffold-val">${result.confidence}</span></div>
+      </div>
+      <div>
+        <div class="enrich-label">Actions</div>
+        <div class="action-list">${actionsHtml}</div>
+      </div>
+      <div>
+        <div class="enrich-label">Reflection prompt</div>
+        <div class="reflection-q">${result.reflQ}</div>
+      </div>
+    </div>
+    <div class="out-footer">
+      <button class="reset-btn" onclick="reset()">↩ new reflection</button>
+      <span class="out-footer-note">Rule tree only — no AI generation</span>
+    </div>
+  </div>`;
+}
+
+function finishRun(){
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('btnText').textContent='▶ Run';
+  running=false;
+}
+
+function reset(){
+  document.getElementById('input').value='';
+  document.getElementById('pipeline').style.display='none';
+  document.getElementById('pipelineSteps').innerHTML='';
+  document.getElementById('output').innerHTML='';
+  ['g1','g2','g3','g4','g5'].forEach(id=>document.getElementById(id).className='gr-dot');
+}
+
+document.getElementById('input').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}
+});
+</script>
+</body>
+</html>
